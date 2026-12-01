@@ -28,31 +28,28 @@ class Day01: AoCSolution {
 	}
 	
 	func solvePartOne(_ ids: [Int]) -> Int {
-		let fPairs = frequencyPairs(from: ids)
-		let sorted = fPairs.sorted(by: { a, b in
-			return a.1 > b.1
-		})[0..<3]
-		
-		return sorted.map({$0.0}).reduce(1, *)
+		let fPairs = frequencyPairs(from: ids, count: 3, ascending: false)
+		return fPairs.map({$0.0}).reduce(1, *)
 	}
 	
 	func solvePartTwo(_ ids: [Int]) -> Int {
-		let fPairs = frequencyPairs(from: ids)
-		let sorted = fPairs.sorted(by: { a, b in
-			return a.1 < b.1
-		})[0..<3]
-		
-		return sorted.map({$0.0}).reduce(1, *)
+		let fPairs = frequencyPairs(from: ids, count: 3, ascending: true)
+		return fPairs.map({$0.0}).reduce(1, *)
 	}
 
-	func frequencyPairs(from ids:[Int]) -> [(Int,Int)] {
+	func frequencyPairs(from ids:[Int], count: Int, ascending: Bool) -> [(Int,Int)] {
 		var freq = Dictionary<Int, Int>()
 		
 		for id in ids {
 			freq[id] = freq[id, default: 0] + 1;
 		}
+
+		let fPairs = freq.map { ($0, $1) }
 		
-		return freq.map { ($0, $1) }
+		return Array(
+			fPairs.sorted(by: { a, b in
+				return ascending ? (a.1 < b.1) : (a.1 > b.1)
+			})[0..<count])
 	}
 }
 

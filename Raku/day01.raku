@@ -15,10 +15,10 @@ sub MAIN(Str $type = 'test', $index = 0) {
     my @ids = @input.map( *.Int );
 
     my $p1 = solve-part-one(@ids);
-    say "Part One: $p1";
+    say "Part One: the product of the 3 most common ids is $p1";
 
     my $p2 = solve-part-two(@ids);
-    say "Part Two: $p2";
+    say "Part Two: the product of the 3 least common ids is $p2";
 }
 
 sub solve-part-one(@ids --> Int) {
