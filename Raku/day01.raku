@@ -13,34 +13,18 @@ sub MAIN(Str $type = 'test', $index = 0) {
     my @input = read-grouped-input($file, $index);
 
     my @ids = @input.map( *.Int );
+    my @f-pairs = frequecy-pairs(@ids);
 
-    my $p1 = solve-part-one(@ids);
+    my @most-common = @f-pairs.head(3);
+    my $p1 = [*] @most-common.map( { $_[0] });
     say "Part One: the product of the 3 most common ids is $p1";
 
-    my $p2 = solve-part-two(@ids);
+    my @least-common = @f-pairs.tail(3);
+    my $p2 = [*] @least-common.map( { $_[0] });
     say "Part Two: the product of the 3 least common ids is $p2";
 }
 
-sub solve-part-one(@ids --> Int) {
-    my @f-pairs = frequecy-pairs(@ids);
-    my @sorted = @f-pairs.sort: { $^b[1] <=> $^a[1] };
-    @sorted = @sorted[0..2];
-	return [*] @sorted.map( { $_[0] });
-}
-
-sub solve-part-two(@ids --> Int) {
-    my @f-pairs = frequecy-pairs(@ids);
-    my @sorted = @f-pairs.sort: { $^a[1] <=> $^b[1] };
-    @sorted = @sorted[0..2];
-	return [*] @sorted.map( { $_[0] });
-}
-
 sub frequecy-pairs(@ids) {
-    my Int %freq{Int} = {};
-
-    for @ids -> $id {
-        %freq{$id}++;
-    }
-    
-    return %freq.kv.map( -> $a, $b { ($a, $b)} );
+    return @ids.unique.map( -> $id { ($id , @ids.grep($id).elems) })
+                      .sort: { $^b[1] <=> $^a[1] };
 }
