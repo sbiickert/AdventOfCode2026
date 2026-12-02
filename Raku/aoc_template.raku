@@ -5,8 +5,6 @@ use AOC::Util;
 #use AOC::Geometry;
 #use AOC::Grid;
 
-my $TYPE := 'test';
-
 sub MAIN(Str $type = 'test', $index = 0) {
     say "Advent of Code <##>, Day <##>: <##>";
     my $file = "../Input/day<##>_{ $type }.txt";
