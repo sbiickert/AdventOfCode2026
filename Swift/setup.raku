@@ -1,7 +1,7 @@
 #!/usr/bin/env raku
 
 constant TEMPLATE = 'aoc_template.swift';
-constant TARGET = 'AoC2020/MyTool/Solutions/';
+constant TARGET = 'AoC2026/AoC2026/Solutions/';
 my $tag := '<##>';
 
 sub MAIN(Int $day, Str $challenge_name) {

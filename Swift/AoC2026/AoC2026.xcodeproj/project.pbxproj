@@ -15,6 +15,7 @@
 		370BCE8C30B0FA1F002C0CD1 /* AoCUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE8130B0FA1F002C0CD1 /* AoCUtil.swift */; };
 		370BCE8D30B0FA1F002C0CD1 /* Day01.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE8330B0FA1F002C0CD1 /* Day01.swift */; };
 		370BCE8E30B0FA1F002C0CD1 /* AoCSpatial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE7F30B0FA1F002C0CD1 /* AoCSpatial.swift */; };
+		3714500430C06C2100199DE7 /* Day02.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3714500330C06C2100199DE7 /* Day02.swift */; };
 		373460E0306D562800B3CE67 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 373460DF306D562800B3CE67 /* Algorithms */; };
 		37E034923075969D00C0B481 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 37E034913075969D00C0B481 /* Algorithms */; };
 /* End PBXBuildFile section */
@@ -29,6 +30,7 @@
 		370BCE8130B0FA1F002C0CD1 /* AoCUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AoCUtil.swift; sourceTree = "<group>"; };
 		370BCE8330B0FA1F002C0CD1 /* Day01.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Day01.swift; sourceTree = "<group>"; };
 		370BCE8530B0FA1F002C0CD1 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		3714500330C06C2100199DE7 /* Day02.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Day02.swift; sourceTree = "<group>"; };
 		37E034803075969D00C0B481 /* AoCLibraryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AoCLibraryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -91,6 +93,7 @@
 			isa = PBXGroup;
 			children = (
 				370BCE8330B0FA1F002C0CD1 /* Day01.swift */,
+				3714500330C06C2100199DE7 /* Day02.swift */,
 			);
 			path = Solutions;
 			sourceTree = "<group>";
@@ -204,6 +207,7 @@
 				370BCE8930B0FA1F002C0CD1 /* AoCInput.swift in Sources */,
 				370BCE8A30B0FA1F002C0CD1 /* AoCString.swift in Sources */,
 				370BCE8B30B0FA1F002C0CD1 /* main.swift in Sources */,
+				3714500430C06C2100199DE7 /* Day02.swift in Sources */,
 				370BCE8C30B0FA1F002C0CD1 /* AoCUtil.swift in Sources */,
 				370BCE8D30B0FA1F002C0CD1 /* Day01.swift in Sources */,
 				370BCE8E30B0FA1F002C0CD1 /* AoCSpatial.swift in Sources */,
