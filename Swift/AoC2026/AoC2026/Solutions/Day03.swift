@@ -21,12 +21,14 @@ class Day03: AoCSolution {
 		map.load(data: input.textLines)
 		map.draw(markers: nil, drawExtent: nil)
 		
-		let p1 = countSquares(in: map)
+		let p1 = countGridAlignedSquares(in: map)
+		let p2 = countSquares(in: map)
 		
-		return AoCResult(part1: "There are \(p1) squares", part2: "sync")
+		return AoCResult(part1: "There are \(p1) grid-aligned squares",
+						 part2: "There are \(p2) total squares")
 	}
 	
-	func countSquares(in map:AoCArrayGrid) -> Int {
+	func countGridAlignedSquares(in map:AoCArrayGrid) -> Int {
 		let ext = map.extent!
 		var count = 0
 		
@@ -43,6 +45,25 @@ class Day03: AoCSolution {
 				}
 			}
 		}
+		return count
+	}
+	
+	func countSquares(in map:AoCGrid2D) -> Int {
+		var count = 0
+		
+		let allTrees = Set(map.getCoords(withValue: "#"))
+		for tree1 in allTrees {
+			let potentialTree2 = allTrees.filter({ $0.x > tree1.x && $0.y >= tree1.y })
+			for tree2 in potentialTree2 {
+				let d = tree2 - tree1
+				let tree3 = AoCCoord2D(x: tree1.x - d.y, y: tree1.y + d.x)
+				let tree4 = tree3 + d
+				if allTrees.contains(tree3) && allTrees.contains(tree4) {
+					count += 1
+				}
+			}
+		}
+		
 		return count
 	}
 }
