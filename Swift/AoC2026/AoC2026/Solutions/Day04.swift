@@ -17,19 +17,14 @@ class Day04: AoCSolution {
 		super.solve(input)
 		
 		let barcodes = input.textLines.map { Barcode(defn: $0) }
-		let p1 = solvePart(barcodes)
+		let p1 = barcodes.map({$0.shortestPrintingInstructionSet.count}).reduce(0, +)
 		
 		let longInput = input.textLines.joined()
-		let longBarcode = [Barcode(defn: longInput)]
-		let p2 = solvePart(longBarcode)
+		let longBarcode = Barcode(defn: longInput)
+		let p2 = longBarcode.shortestPrintingInstructionSet.count
 		
 		return AoCResult(part1: "The sum of shortest instructions is \(p1)",
 						 part2: "The sum for the single barcode is \(p2)")
-	}
-	
-	func solvePart(_ barcodes:[Barcode]) -> Int {
-		let temp = barcodes.map({$0.shortestPrintingInstructionSet})
-		return temp.map({$0.count}).reduce(0, +)
 	}
 }
 
@@ -52,12 +47,19 @@ struct Barcode {
 			fail: for offset in 0..<length {
 				var index = offset
 				while index < colors.count {
-					if instructions[offset] == .illegible { instructions[offset] = colors[index] }
-					else if colors[index] == .illegible   {}
+					if instructions[offset] == .illegible {
+						// The only color for this offset has been illegible. Replace with current color.
+						instructions[offset] = colors[index]
+					}
+					else if colors[index] == .illegible   {
+						// Current color is illegible. Do nothing
+					}
 					else if colors[index] != instructions[offset] {
+						// The color at this offset does not match the current color. Try a longer set.
 						bOK = false
 						break fail
 					}
+					// Implicit "else": color at offset matches the current color. Continue testing.
 					index += length
 				}
 			}
