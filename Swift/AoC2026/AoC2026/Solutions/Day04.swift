@@ -17,13 +17,17 @@ class Day04: AoCSolution {
 		super.solve(input)
 		
 		let barcodes = input.textLines.map { Barcode(defn: $0) }
+		let p1 = solvePart(barcodes)
 		
-		let p1 = solvePartOne(barcodes)
+		let longInput = input.textLines.joined()
+		let longBarcode = [Barcode(defn: longInput)]
+		let p2 = solvePart(longBarcode)
 		
-		return AoCResult(part1: "The sum of shortest instructions is \(p1)", part2: "sync")
+		return AoCResult(part1: "The sum of shortest instructions is \(p1)",
+						 part2: "The sum for the single barcode is \(p2)")
 	}
 	
-	func solvePartOne(_ barcodes:[Barcode]) -> Int {
+	func solvePart(_ barcodes:[Barcode]) -> Int {
 		let temp = barcodes.map({$0.shortestPrintingInstructionSet})
 		return temp.map({$0.count}).reduce(0, +)
 	}
