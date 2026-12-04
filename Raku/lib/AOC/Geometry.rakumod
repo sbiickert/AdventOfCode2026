@@ -106,6 +106,8 @@ class Coord is export {
 	}
 	
 	method Str { "[$.x,$.y]" }
+
+	method WHICH { ValueObjAt.new("Coord|$!x|$!y") }
 	
 	multi method gist(Coord:U:) { self.^name }
 	multi method gist(Coord:D:) { "•[$.x, $.y]" }
@@ -171,7 +173,7 @@ class Coord is export {
 
 multi infix:<eqv>(Coord $l, Coord $r) is export { $l.x == $r.x && $l.y == $r.y }
 multi infix:<+>(Coord $l, Coord $r) is export { $l.add($r) }
-multi infix:<->(Coord $l, Coord $r) is export { $l.delta($r) }
+multi infix:<->(Coord $l, Coord $r) is export { $r.delta($l) }
 
 
 class Coord3D is export {
@@ -199,6 +201,8 @@ class Coord3D is export {
 	}
 	
 	method Str { "[$.x,$.y,$.z]" }
+
+	method WHICH { ValueObjAt.new("Coord3D|$!x|$!y|$!z") }
 	
 	multi method gist(Coord3D:U:) { self.^name }
 	multi method gist(Coord3D:D:) { "•[$.x, $.y, $.z]" }
