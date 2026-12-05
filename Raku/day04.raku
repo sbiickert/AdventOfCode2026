@@ -11,46 +11,36 @@ sub MAIN(Str $type = 'test', $index = 0) {
     my $p1 = solve-part(@input);
     say "Part One: $p1";
 
-    my $long-barcode = @input.join("");
-    my @single-barcode = ($long-barcode);
-    my $p2 = solve-part( @single-barcode );
-
+    my $p2 = solve-part([@input.join]);
     say "Part Two: $p2";
 }
 
 sub solve-part(@barcodes --> Int) {
-    my @instructions = @barcodes.map( {minimum-instructions($_.comb)} );
-	return [+] @instructions;
+    @barcodes.map(*.comb.&minimum-instructions).sum;
 }
 
 sub minimum-instructions(@barcode --> Int) {
-    my $length = 1;
-
-    while True {
+    (1..*).first: -> $length {
         my @instructions = "?" xx $length;
         my $b-ok = True;
 
-        OFFSETS:
-        for 0..$length-1 -> $offset {
+        FAIL:
+        for ^$length -> $offset {
             my $index = $offset;
 
-            while $index < @barcode.elems {
+            while $index < +@barcode {
                 if @instructions[$offset] eq "?" {
                     @instructions[$offset] = @barcode[$index];
                 }
                 elsif @barcode[$index] eq "?" {}
                 elsif @barcode[$index] ne @instructions[$offset] {
                     $b-ok = False;
-                    last OFFSETS;
+                    last FAIL;
                 }
                 $index += $length;
             }
         }
 
-        return $length if $b-ok;
-
-        $length += 1;
+        $b-ok;
     }
-
-    return 0; # Will never get here.
 }
