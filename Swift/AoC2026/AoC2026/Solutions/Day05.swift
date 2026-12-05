@@ -29,21 +29,29 @@ class Day05: AoCSolution {
 	}
 	
 	func solvePartOne(_ buttons: [MicrowaveButton]) -> Int {
-		var results = Set<String>()
-		
-		press(buttons: buttons, currentValue: "0", depth: 1, results: &results)
-		
+		var cache = Dictionary<String, Set<String>>()
+		let results = press(buttons: buttons, currentValue: "0", depth: 1, cache: &cache)
 		return results.compactMap(Int.init).reduce(0, +)
 	}
 	
-	func press(buttons: [MicrowaveButton], currentValue: String, depth: Int, results: inout Set<String>) {
-		guard depth <= 3 else { return }
+	func press(buttons: [MicrowaveButton],
+			   currentValue: String,
+			   depth: Int,
+			   cache: inout Dictionary<String, Set<String>>) -> Set<String>
+	{
+		if let results = cache["\(currentValue) V \(depth)"] { return results }
+		var results = Set<String>()
+		guard depth <= 3 else { return results }
 		
 		for button in buttons {
 			let result = button.apply(to: currentValue)
 			results.insert(result)
-			press(buttons: buttons, currentValue: result, depth: depth + 1, results: &results)
+			let recursive = press(buttons: buttons, currentValue: result, depth: depth + 1, cache: &cache)
+			results.formUnion(recursive)
 		}
+		
+		cache["\(currentValue) V \(depth)"] = results
+		return results
 	}
 	
 	func testButtons() {
@@ -136,6 +144,8 @@ struct MicrowaveButton {
 		case .replace:
 			result = original.replacingOccurrences(of: String(value1!), with: String(value2!))
 		}
+		
+		if result.count > 4 { return original } // Part 2 constraint
 		
 		return result
 	}
