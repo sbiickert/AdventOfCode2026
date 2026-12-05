@@ -23,21 +23,22 @@ class Day05: AoCSolution {
 			.map({MicrowaveButton(defn: String($0))})
 		
 		let p1 = solvePartOne(buttons)
-		
+		let p2 = solvePartTwo(buttons)
+
 		return AoCResult(part1: "\(p1) is the sum of possible values with 3 presses",
-						 part2: "sync")
+						 part2: "\(p2) is the sum of all possible values")
 	}
 	
 	func solvePartOne(_ buttons: [MicrowaveButton]) -> Int {
 		var cache = Dictionary<String, Set<String>>()
-		let results = press(buttons: buttons, currentValue: "0", depth: 1, cache: &cache)
+		let results = pressPartOne(buttons: buttons, currentValue: "0", depth: 1, cache: &cache)
 		return results.compactMap(Int.init).reduce(0, +)
 	}
 	
-	func press(buttons: [MicrowaveButton],
-			   currentValue: String,
-			   depth: Int,
-			   cache: inout Dictionary<String, Set<String>>) -> Set<String>
+	func pressPartOne(buttons: [MicrowaveButton],
+					  currentValue: String,
+					  depth: Int,
+					  cache: inout Dictionary<String, Set<String>>) -> Set<String>
 	{
 		if let results = cache["\(currentValue) V \(depth)"] { return results }
 		var results = Set<String>()
@@ -46,7 +47,7 @@ class Day05: AoCSolution {
 		for button in buttons {
 			let result = button.apply(to: currentValue)
 			results.insert(result)
-			let recursive = press(buttons: buttons, currentValue: result, depth: depth + 1, cache: &cache)
+			let recursive = pressPartOne(buttons: buttons, currentValue: result, depth: depth + 1, cache: &cache)
 			results.formUnion(recursive)
 		}
 		
@@ -54,6 +55,25 @@ class Day05: AoCSolution {
 		return results
 	}
 	
+	func solvePartTwo(_ buttons: [MicrowaveButton]) -> Int {
+		var values = Set<String>()
+		pressPartTwo(buttons: buttons, currentValue: "0", seen: &values)
+		return values.compactMap(Int.init).reduce(0, +)
+	}
+	
+	func pressPartTwo(buttons: [MicrowaveButton],
+					  currentValue: String,
+					  seen values: inout Set<String>)
+	{
+		if values.contains(currentValue) { return }
+		values.insert(currentValue)
+		
+		for button in buttons {
+			let result = button.apply(to: currentValue)
+			pressPartTwo(buttons: buttons, currentValue: result, seen: &values)
+		}
+	}
+
 	func testButtons() {
 		assert(MicrowaveButton(defn: "[3]").apply(to: "0") == "3")
 		assert(MicrowaveButton(defn: "[3]").apply(to: "3") == "33")
@@ -68,6 +88,7 @@ class Day05: AoCSolution {
 		assert(MicrowaveButton(defn: "[bksp]").apply(to: "1") == "0")
 		assert(MicrowaveButton(defn: "[bksp]").apply(to: "26") == "2")
 		assert(MicrowaveButton(defn: "[bksp]").apply(to: "123") == "12")
+		assert(MicrowaveButton(defn: "[3]").apply(to: "1234") == "1234")
 	}
 }
 
