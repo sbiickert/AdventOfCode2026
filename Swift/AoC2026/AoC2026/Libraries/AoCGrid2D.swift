@@ -28,7 +28,11 @@ protocol AoCGrid2D: AnyObject {
 	func neighbourCoords(at coord: AoCCoord2D) -> [AoCCoord2D]
 	func neighbourCoords(at coord: AoCCoord2D, withValue s: String) -> [AoCCoord2D]
 	func toString(markers: Dictionary<AoCCoord2D, String>?, drawExtent: AoCExtent2D?) -> String
+	func draw()
 	func draw(markers: Dictionary<AoCCoord2D, String>?, drawExtent: AoCExtent2D?)
+	
+	func rotated(direction: AoCTurn) -> AoCGrid2D
+	func flipped(direction: AoCDir) -> AoCGrid2D
 }
 
 protocol AoCGridRenderable {
@@ -242,8 +246,65 @@ class AoCDictionaryGrid: AoCGrid2D {
 		return str
 	}
 	
+	func draw() {
+		self.draw(markers: nil, drawExtent: nil)
+	}
+	
 	func draw(markers: Dictionary<AoCCoord2D, String>? = nil, drawExtent: AoCExtent2D? = nil) {
 		print(self.toString(markers: markers, drawExtent: drawExtent))
+	}
+	
+	func rotated(direction: AoCTurn) -> AoCGrid2D {
+		assert(direction == .left || direction == .right)
+		
+		if direction == .right {
+			// Transpose then reverse rows
+			let transposedGrid = AoCDictionaryGrid(defaultValue: self.defaultValue, rule: self.rule)
+			for coord in coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			let flippedGrid = transposedGrid.flipped(direction: .east)
+			return flippedGrid
+		}
+		else {
+			// Reverse rows then transpose
+			let flippedGrid = flipped(direction: .east)
+			let transposedGrid = AoCDictionaryGrid(defaultValue: self.defaultValue, rule: self.rule)
+			for coord in flippedGrid.coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			return transposedGrid
+		}
+	}
+	
+	func flipped(direction: AoCDir) -> AoCGrid2D {
+		assert(direction == .north || direction == .south
+			|| direction == .east || direction == .west)
+		assert(extent != nil)
+		
+		let flippedGrid = AoCDictionaryGrid(defaultValue: self.defaultValue, rule: self.rule)
+		let ext = extent!
+		
+		if [.east, .west].contains(direction) {
+			for row in ext.min.y...ext.max.y {
+				for col in ext.min.x...ext.max.x {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: ext.max.x - col, y: row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		else { // North/South
+			for col in ext.min.x...ext.max.x {
+				for row in ext.min.y...ext.max.y {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: col, y: ext.max.y - row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		
+		return flippedGrid
 	}
 }
 
@@ -461,10 +522,72 @@ class AoCArrayGrid: AoCGrid2D {
 
 	}
 	
+	func draw() {
+		self.draw(markers: nil, drawExtent: nil)
+	}
+
 	func draw(markers: Dictionary<AoCCoord2D, String>?, drawExtent: AoCExtent2D?) {
 		print(self.toString(markers: markers, drawExtent: drawExtent))
 	}
 	
+	func rotated(direction: AoCTurn) -> AoCGrid2D {
+		assert(direction == .left || direction == .right)
+		assert(extent != nil)
+		print("AoCArrayGrid::rotated is untested!")
+
+		let ext = extent!
+		if direction == .right {
+			// Transpose then reverse rows
+			let transposedGrid = AoCArrayGrid(defaultValue: self.defaultValue, rule: self.rule)
+			transposedGrid.extent = AoCExtent2D.build(ext.min.x, ext.min.y, ext.max.y, ext.max.x)
+			for coord in coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			let flippedGrid = transposedGrid.flipped(direction: .east)
+			return flippedGrid
+		}
+		else {
+			// Reverse rows then transpose
+			let flippedGrid = flipped(direction: .east)
+			let transposedGrid = AoCArrayGrid(defaultValue: self.defaultValue, rule: self.rule)
+			transposedGrid.extent = AoCExtent2D.build(ext.min.x, ext.min.y, ext.max.y, ext.max.x)
+			for coord in flippedGrid.coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			return transposedGrid
+		}
+	}
 	
+	func flipped(direction: AoCDir) -> AoCGrid2D {
+		assert(direction == .north || direction == .south
+			|| direction == .east || direction == .west)
+		assert(extent != nil)
+		print("AoCArrayGrid::flipped is untested!")
+		
+		let ext = extent!
+		let flippedGrid = AoCArrayGrid(defaultValue: self.defaultValue, rule: self.rule)
+		flippedGrid.extent = ext
+		
+		if [.east, .west].contains(direction) {
+			for row in ext.min.y...ext.max.y {
+				for col in ext.min.x...ext.max.x {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: ext.max.x - col, y: row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		else { // North/South
+			for col in ext.min.x...ext.max.x {
+				for row in ext.min.y...ext.max.y {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: col, y: ext.max.y - row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		
+		return flippedGrid
+	}
 }
 	

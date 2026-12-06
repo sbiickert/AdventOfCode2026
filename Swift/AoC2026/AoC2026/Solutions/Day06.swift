@@ -21,14 +21,58 @@ class Day06: AoCSolution {
 		let grid = buildGrid(lights: allLights)
 		let p1 = solvePartOne(lightsGrid: grid)
 		
+		let isTest = input.fileName.contains("test")
+		let p2LightID = isTest ? 7 : 2026
+		let p2TestCoords = isTest ?
+			[1: AoCCoord2D(x: 11, y: 20), 2: AoCCoord2D(x: 10, y: 22), 3: AoCCoord2D(x: 12, y: 20)] :
+			[1: AoCCoord2D(x: 47, y: 30), 2: AoCCoord2D(x: 29, y: 59), 3: AoCCoord2D(x: 56, y: 35)]
+		let p2 = solvePartTwo(lightsGrid: grid, target: p2LightID, alignment: p2TestCoords)
+		
 		return AoCResult(part1: "The center light is \(p1)",
-						 part2: "sync")
+						 part2: "The coordinates of light \(p2LightID) are \(p2)")
 	}
 	
 	func solvePartOne(lightsGrid grid: AoCGrid2D) -> Int {
 		let center = grid.extent!.center!
 		let centerLight = grid.value(at: center) as! AirfieldLight
 		return centerLight.id
+	}
+	
+	func solvePartTwo(lightsGrid grid: AoCGrid2D,
+					  target: Int,
+					  alignment: Dictionary<Int, AoCCoord2D>) -> AoCCoord2D {
+		let ids = alignment.keys.sorted()
+		let targetDeltas = deltas(of: ids.map({alignment[$0]!}), from: alignment[ids.first!]!)
+
+//		print("Original")
+//		grid.draw()
+		
+		var currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: grid)}),
+								   from: coordsOfLight(id: ids.first!, in: grid)!)
+		
+		var modifiedGrid = grid
+		while targetDeltas != currentDeltas {
+			for _ in 1..<4 {
+				modifiedGrid = modifiedGrid.rotated(direction: .right)
+				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
+										   from: coordsOfLight(id: ids.first!, in: modifiedGrid)!)
+//				print("Rotated")
+//				modifiedGrid.draw()
+				if targetDeltas == currentDeltas { break }
+			}
+			if targetDeltas != currentDeltas {
+				modifiedGrid = modifiedGrid.flipped(direction: .north)
+				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
+										   from: coordsOfLight(id: ids.first!, in: modifiedGrid)!)
+//				print("Flipped")
+//				modifiedGrid.draw()
+			}
+		}
+		
+		let shift = alignment[ids.first!]! - coordsOfLight(id: ids.first!, in: modifiedGrid)!
+		let targetCoord = coordsOfLight(id: target, in: modifiedGrid)!
+		
+		return targetCoord + shift
 	}
 	
 	func buildGrid(lights: Dictionary<Int, AirfieldLight>) -> AoCGrid2D {
@@ -86,6 +130,17 @@ class Day06: AoCSolution {
 	
 	func offsets(from p: AoCCoord2D) -> (AoCCoord2D,AoCCoord2D,AoCCoord2D) {
 		return (p.offset(direction: .east), p.offset(direction: .south), p.offset(direction: .se))
+	}
+	
+	func deltas(of coords:[AoCCoord2D], from p: AoCCoord2D) -> [AoCCoord2D] {
+		return coords.map { p - $0 }
+	}
+	
+	func coordsOfLight(id: Int, in grid: AoCGrid2D) -> AoCCoord2D? {
+		for c in grid.coords {
+			if (grid.value(at: c) as! AirfieldLight).id == id { return c }
+		}
+		return nil
 	}
 	
 	func parseLights(_ input: [String]) -> Dictionary<Int, AirfieldLight> {
