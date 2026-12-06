@@ -43,9 +43,8 @@ class Day06: AoCSolution {
 					  alignment: Dictionary<Int, AoCCoord2D>) -> AoCCoord2D {
 		let ids = alignment.keys.sorted()
 		let targetDeltas = deltas(of: ids.map({alignment[$0]!}), from: alignment[ids.first!]!)
-
-//		print("Original")
-//		grid.draw()
+		
+		// Rotate the grid and flip it until the control point line up
 		
 		var currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: grid)}),
 								   from: coordsOfLight(id: ids.first!, in: grid)!)
@@ -56,21 +55,18 @@ class Day06: AoCSolution {
 				modifiedGrid = modifiedGrid.rotated(direction: .right)
 				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
 										   from: coordsOfLight(id: ids.first!, in: modifiedGrid)!)
-//				print("Rotated")
-//				modifiedGrid.draw()
 				if targetDeltas == currentDeltas { break }
 			}
 			if targetDeltas != currentDeltas {
 				modifiedGrid = modifiedGrid.flipped(direction: .north)
 				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
 										   from: coordsOfLight(id: ids.first!, in: modifiedGrid)!)
-//				print("Flipped")
-//				modifiedGrid.draw()
 			}
 		}
 		
-		let shift = alignment[ids.first!]! - coordsOfLight(id: ids.first!, in: modifiedGrid)!
+		// We've rotated/flipped correctly. Now shift the target light.
 		let targetCoord = coordsOfLight(id: target, in: modifiedGrid)!
+		let shift = alignment[ids.first!]! - coordsOfLight(id: ids.first!, in: modifiedGrid)!
 		
 		return targetCoord + shift
 	}
@@ -121,8 +117,6 @@ class Day06: AoCSolution {
 				// Move over
 				p = p.offset(direction: .east)
 			}
-			
-//			grid.draw()
 		}
 		
 		return grid
@@ -159,9 +153,6 @@ class Day06: AoCSolution {
 				lights[otherID] = otherLight
 			}
 		}
-//		for light in lights.values {//.filter({$0.connectedIDs.count == 2}) {
-//			print(light)
-//		}
 		
 		return lights
 	}
