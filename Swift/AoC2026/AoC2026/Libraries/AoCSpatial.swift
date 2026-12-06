@@ -445,6 +445,13 @@ struct AoCExtent2D: Hashable, Equatable, CustomDebugStringConvertible {
 	var ne: AoCCoord2D { return AoCCoord2D(x: max.x, y: min.y) }
 	var sw: AoCCoord2D { return AoCCoord2D(x: min.x, y: max.y) }
 	
+	var center: AoCCoord2D? {
+		if width % 2 == 0 || height % 2 == 0 { return nil } // No center when even width or height
+		let cx = ((width - 1) / 2) + min.x
+		let cy = ((height - 1) / 2) + min.y
+		return AoCCoord2D(x: cx, y: cy)
+	}
+	
 	var width: Int {
 		return max.x - min.x + 1
 	}
