@@ -44,19 +44,21 @@ class Day06: AoCSolution {
 		let ids = alignment.keys.sorted()
 		let targetDeltas = deltas(of: ids.map({alignment[$0]!}), from: alignment[ids.first!]!)
 		
-		// Rotate the grid and flip it until the control point line up
+		// Rotate and flip the grid until the control points line up
 		
 		var currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: grid)}),
 								   from: coordsOfLight(id: ids.first!, in: grid)!)
 		
 		var modifiedGrid = grid
 		while targetDeltas != currentDeltas {
+			// Rotations
 			for _ in 1..<4 {
 				modifiedGrid = modifiedGrid.rotated(direction: .right)
 				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
 										   from: coordsOfLight(id: ids.first!, in: modifiedGrid)!)
 				if targetDeltas == currentDeltas { break }
 			}
+			// Flip
 			if targetDeltas != currentDeltas {
 				modifiedGrid = modifiedGrid.flipped(direction: .north)
 				currentDeltas = deltas(of: ids.compactMap({coordsOfLight(id: $0, in: modifiedGrid)}),
