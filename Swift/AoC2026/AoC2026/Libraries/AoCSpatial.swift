@@ -71,6 +71,18 @@ enum AoCDir: String, CaseIterable {
 		}
 	}
 	
+	static var rookCases: [AoCDir] {
+		return [AoCDir.north, .east, .south, .west]
+	}
+	
+	static var bishopCases: [AoCDir] {
+		return [AoCDir.ne, .se, .sw, .nw]
+	}
+	
+	static var queenCases: [AoCDir] {
+		return allCases
+	}
+
 	func turnDirection(to other: AoCDir) -> AoCTurn {
 		if self == other { return .none }
 		let result: AoCTurn

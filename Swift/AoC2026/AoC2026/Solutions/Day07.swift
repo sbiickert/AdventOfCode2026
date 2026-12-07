@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import Algorithms
 
 class Day07: AoCSolution {
 	override init() {
@@ -17,51 +18,122 @@ class Day07: AoCSolution {
 		super.solve(input)
 		
 		let instructions = input.textLines.map({ShovelInstruction(defn: $0)})
+
+		var iDict = instructionListToDict(instructions)
+		let p1 = solvePartOne(&iDict)
 		
-		let p1 = solvePartOne(instructions)
-		
+		let allInstructions = addAllInversions(instructions)
+		iDict = instructionListToDict(allInstructions)
+		let p2 = solvePartTwo(&iDict)
+
 		return AoCResult(part1: "Shovel is at \(p1)",
-						 part2: "sync")
+						 part2: "Quantum uncertainty is at \(p2)")
 	}
 	
-	func solvePartOne(_ instructions: [ShovelInstruction]) -> AoCCoord2D {
+	func solvePartOne(_ iDict: inout Dictionary<String, [ShovelInstruction]>) -> AoCCoord2D {
+		let trace = Array<String>()
+		let location = determineLocation(of: "SHOVEL", in: &iDict, trace: trace)!
+		return location
+	}
+	
+	func solvePartTwo(_ iDict: inout Dictionary<String, [ShovelInstruction]>) -> AoCCoord2D {
+		if iDict.count < 100 { return AoCCoord2D.origin } // Does not apply to test data
+		
+		// Establish all known locations
+		for key in iDict.keys {
+			let trace = Array<String>()
+			let _ = determineLocation(of: key, in: &iDict, trace: trace)
+		}
+
+		let allInstructions = iDict.values.flatMap({$0}).uniqued()
+		print(allInstructions.filter({$0.knownLocation == nil}).map({$0.id}).sorted())
+		print(allInstructions.filter({$0.knownLocation != nil}).map({$0.id}).sorted())
+		let trace = Array<String>()
+		let location = determineLocation(of: "X", in: &iDict, trace: trace)
+		
+		return location ?? AoCCoord2D.origin
+	}
+
+	func determineLocation(of key: String,
+						   in iDict: inout Dictionary<String, [ShovelInstruction]>,
+						   trace: Array<String>) -> AoCCoord2D? {
+		var location: AoCCoord2D? = nil
+		if trace.contains(key) { return location }
+		var mTrace = trace
+		mTrace.append(key)
+//		if mTrace.first! == "X" {print(mTrace)}
+					
+		let instructionWithKnownLocation = iDict[key]!.first(where: {$0.knownLocation != nil})
+		if let instructionWithKnownLocation  { return instructionWithKnownLocation.knownLocation! }
+		
+		for index in 0..<iDict[key]!.count {
+			let instruction = iDict[key]![index]
+			
+			if instruction.type == .offset {
+				if let otherLoc = determineLocation(of: instruction.other1!,
+													in: &iDict,
+													trace: mTrace) {
+					location = otherLoc + instruction.offset!
+					let updatedInstruction = instruction.assignLocation(location!)
+					iDict[key]![index] = updatedInstruction
+				}
+			}
+			else if instruction.type == .between {
+				if let loc1 = determineLocation(of: instruction.other1!, in: &iDict, trace: mTrace),
+				   let loc2 = determineLocation(of: instruction.other2!, in: &iDict, trace: mTrace)
+				{
+					location = AoCCoord2D(x: (loc1.x + loc2.x) / 2, y: (loc1.y + loc2.y) / 2)
+					let updatedInstruction = instruction.assignLocation(location!)
+					iDict[key]![index] = updatedInstruction
+				}
+			}
+			else { // instruction.type == .beyond
+				if let loc1 = determineLocation(of: instruction.other1!, in: &iDict, trace: mTrace),
+				   let loc2 = determineLocation(of: instruction.other2!, in: &iDict, trace: mTrace)
+				{
+					let delta = loc1 - loc2
+					location = loc2 - delta
+					let updatedInstruction = instruction.assignLocation(location!)
+					iDict[key]![index] = updatedInstruction
+				}
+			}
+		}
+		return location
+	}
+	
+	func instructionListToDict(_ instructions: [ShovelInstruction]) -> Dictionary<String, [ShovelInstruction]> {
 		var iDict = Dictionary<String, [ShovelInstruction]>()
 		for instruction in instructions {
 			var array = iDict[instruction.id, default: [ShovelInstruction]()]
 			array.append(instruction)
 			iDict[instruction.id] = array
 		}
+		return iDict
+	}
+
+	func addAllInversions(_ instructions: [ShovelInstruction]) -> [ShovelInstruction] {
+		var result = Set<ShovelInstruction>()
 		
-		let location = determineLocation(of: "SHOVEL", in: &iDict)!
+		for instruction in instructions {
+			result.insert(instruction)
+			let inversions = instruction.inverted()
+			result.formUnion(inversions)
+		}
 		
-		return location
+		return Array(result)
 	}
 	
-	func determineLocation(of key: String, in iDict: inout Dictionary<String, [ShovelInstruction]>) -> AoCCoord2D? {
-		let iArray = iDict[key]!
-		
-		let instructionWithKnownLocation = iArray.first(where: {$0.knownLocation != nil})
-		if let instructionWithKnownLocation  { return instructionWithKnownLocation.knownLocation! }
-		
-		for i in iArray {
-			if i.type == .offset {
-				if let otherLoc = determineLocation(of: i.other1!, in: &iDict) {
-					let loc = otherLoc + i.offset!
-					iDict[key] = [i.assignLocation(loc)]
-					return loc
-				}
-			}
-			else { // i.type == .between
-				if let loc1 = determineLocation(of: i.other1!, in: &iDict),
-				   let loc2 = determineLocation(of: i.other2!, in: &iDict)
-				{
-					let midway = AoCCoord2D(x: (loc1.x + loc2.x) / 2, y: (loc1.y + loc2.y) / 2)
-					iDict[key] = [i.assignLocation(midway)]
-					return midway
+	func instructionsReferencing(key: String,
+								 in iDict: Dictionary<String, [ShovelInstruction]>) -> [ShovelInstruction] {
+		var refs = [ShovelInstruction]()
+		for (_, instructions) in iDict {
+			for instruction in instructions {
+				if instruction.other1 == key || instruction.other2 == key {
+					refs.append(instruction)
 				}
 			}
 		}
-		return nil
+		return refs
 	}
 }
 
@@ -69,9 +141,10 @@ enum ShovelInstructionType {
 	case at
 	case between
 	case offset
+	case beyond
 }
 
-struct ShovelInstruction {
+struct ShovelInstruction: Hashable {
 	let type: ShovelInstructionType
 	let id: String
 	let offset: AoCCoord2D?
@@ -131,5 +204,51 @@ struct ShovelInstruction {
 								 other1: self.other1,
 								 other2: self.other2,
 								 location: coord)
+	}
+	
+	func inverted() -> [ShovelInstruction] {
+		switch type {
+		case .at:
+			//assert(true == false, "Tried to invert 'at'")
+			return [self]
+		case .between:
+			// B is between A and C
+			// A is beyond B and C
+			// C is beyond A and B
+			return [
+				ShovelInstruction(id: other1!,
+								  type: .beyond,
+								  offset: nil,
+								  other1: id,
+								  other2: other2,
+								  location: nil),
+				ShovelInstruction(id: other2!,
+								  type: .beyond,
+								  offset: nil,
+								  other1: other1,
+								  other2: id,
+								  location: nil)
+			]
+			
+		case .beyond:
+			// C is beyond A and B
+			// B is between A and C
+			return [ShovelInstruction(id: other1!,
+									  type: .between,
+									  offset: nil,
+									  other1: id,
+									  other2: other2,
+									  location: nil)]
+			
+		case .offset:
+			// A is X,Y from B
+			// B is -X,-Y from A
+			return [ShovelInstruction(id: other1!,
+									 type: .offset,
+									 offset: AoCCoord2D(x: offset!.x * -1, y: offset!.y * -1),
+									 other1: id,
+									 other2: nil,
+									 location: nil)]
+		}
 	}
 }
