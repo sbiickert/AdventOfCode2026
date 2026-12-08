@@ -22,9 +22,7 @@ class Day07: AoCSolution {
 		var iDict = instructionListToDict(instructions)
 		let p1 = solvePartOne(&iDict)
 		
-		let allInstructions = addAllInversions(instructions)
-		iDict = instructionListToDict(allInstructions)
-		let p2 = solvePartTwo(&iDict)
+		let p2 = solvePartTwo(instructions)
 
 		return AoCResult(part1: "Shovel is at \(p1)",
 						 part2: "Quantum uncertainty is at \(p2)")
@@ -36,22 +34,54 @@ class Day07: AoCSolution {
 		return location
 	}
 	
-	func solvePartTwo(_ iDict: inout Dictionary<String, [ShovelInstruction]>) -> AoCCoord2D {
-		if iDict.count < 100 { return AoCCoord2D.origin } // Does not apply to test data
-		
-		// Establish all known locations
-		for key in iDict.keys {
-			let trace = Array<String>()
-			let _ = determineLocation(of: key, in: &iDict, trace: trace)
+	func solvePartTwo(_ instructions: [ShovelInstruction]) -> AoCCoord2D {
+		let target = "X"
+		// Does not apply to test data
+		guard instructions.contains(where: {$0.id == target || $0.other1 == target || $0.other2 == target}) else {
+			return AoCCoord2D.origin
 		}
 
-		let allInstructions = iDict.values.flatMap({$0}).uniqued()
-		print(allInstructions.filter({$0.knownLocation == nil}).map({$0.id}).sorted())
-		print(allInstructions.filter({$0.knownLocation != nil}).map({$0.id}).sorted())
-		let trace = Array<String>()
-		let location = determineLocation(of: "X", in: &iDict, trace: trace)
-		
-		return location ?? AoCCoord2D.origin
+		// Each instruction is a linear equation, and the x and y axes are independent,
+		// so solve each axis as its own system of simultaneous equations.
+		let xEquations = instructions.map({LinearEquation(instruction: $0, axis: \.x)})
+		let yEquations = instructions.map({LinearEquation(instruction: $0, axis: \.y)})
+
+		guard let x = solveLinearSystem(xEquations, for: target),
+			  let y = solveLinearSystem(yEquations, for: target) else {
+			print("\(target) is not uniquely determined by the instructions")
+			return AoCCoord2D.origin
+		}
+		return AoCCoord2D(x: Int(x.rounded()), y: Int(y.rounded()))
+	}
+
+	/// Incremental Gauss-Jordan elimination. Returns the value of `target` if the system pins it down.
+	func solveLinearSystem(_ equations: [LinearEquation], for target: String) -> Double? {
+		var pivots = [(variable: String, row: LinearEquation)]()
+
+		for var eq in equations {
+			// Remove every already-pivoted variable from the new row
+			for p in pivots {
+				if let c = eq.coeffs[p.variable] { eq.subtract(p.row, times: c) }
+			}
+			// Nothing left means the equation was redundant (or inconsistent)
+			guard let (v, c) = eq.coeffs.first else { continue }
+
+			// Normalize so the pivot coefficient is 1
+			eq.coeffs = eq.coeffs.mapValues({$0 / c})
+			eq.constant /= c
+
+			// Keep the system fully reduced by removing v from earlier rows
+			for i in pivots.indices {
+				if let c2 = pivots[i].row.coeffs[v] { pivots[i].row.subtract(eq, times: c2) }
+			}
+			pivots.append((v, eq))
+		}
+
+		// Target is determined only if some row reads 1 * target = constant
+		guard let row = pivots.first(where: {$0.row.coeffs.count == 1 && $0.row.coeffs[target] != nil})?.row else {
+			return nil
+		}
+		return row.constant / row.coeffs[target]!
 	}
 
 	func determineLocation(of key: String,
@@ -250,5 +280,45 @@ struct ShovelInstruction: Hashable {
 									 other2: nil,
 									 location: nil)]
 		}
+	}
+}
+
+/// A single-axis linear equation: sum(coeffs[v] * v) == constant
+struct LinearEquation {
+	var coeffs = Dictionary<String, Double>()
+	var constant: Double = 0
+
+	init(instruction i: ShovelInstruction, axis: KeyPath<AoCCoord2D, Int>) {
+		switch i.type {
+		case .at: // P = c
+			add(i.id, 1)
+			constant = Double(i.knownLocation![keyPath: axis])
+		case .offset: // A - B = d
+			add(i.id, 1)
+			add(i.other1!, -1)
+			constant = Double(i.offset![keyPath: axis])
+		case .between: // 2B - A - C = 0
+			add(i.id, 2)
+			add(i.other1!, -1)
+			add(i.other2!, -1)
+		case .beyond: // C = 2B - A, i.e. C - 2B + A = 0 (only produced by inversion)
+			add(i.id, 1)
+			add(i.other2!, -2)
+			add(i.other1!, 1)
+		}
+	}
+
+	/// Accumulates so repeated ids in one instruction combine correctly
+	mutating func add(_ v: String, _ c: Double) {
+		coeffs[v, default: 0] += c
+	}
+
+	/// self -= factor * other, dropping coefficients that cancel to zero
+	mutating func subtract(_ other: LinearEquation, times factor: Double) {
+		for (v, c) in other.coeffs {
+			let n = coeffs[v, default: 0] - factor * c
+			coeffs[v] = abs(n) < 1e-9 ? nil : n
+		}
+		constant -= factor * other.constant
 	}
 }
