@@ -38,3 +38,14 @@ extension String {
 		return indices
 	}
 }
+
+extension String {
+	func copySubstring(from offset: Int, length: Int) -> String? {
+		guard offset >= 0, length >= 0,
+			  let start = index(startIndex, offsetBy: offset, limitedBy: endIndex),
+			  let end = index(start, offsetBy: length, limitedBy: endIndex) else {
+			return nil
+		}
+		return String(self[start..<end])
+	}
+}
