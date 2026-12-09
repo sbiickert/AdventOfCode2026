@@ -107,6 +107,29 @@ enum AoCDir: String, CaseIterable {
 		return result
 	}
 	
+	var opposite: AoCDir {
+		let result: AoCDir
+		switch self {
+		case .north:
+			result = .south
+		case .ne:
+			result = .sw
+		case .east:
+			result = .west
+		case .se:
+			result = .nw
+		case .south:
+			result = .north
+		case .sw:
+			result = .ne
+		case .west:
+			result = .east
+		case .nw:
+			result = .se
+		}
+		return result
+	}
+	
 	static func fromAlias(_ alias: String) -> AoCDir? {
 		switch alias.lowercased() {
 		case "^", "up", "u": return .north
