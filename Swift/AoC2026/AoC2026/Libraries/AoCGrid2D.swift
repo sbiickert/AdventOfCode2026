@@ -41,10 +41,10 @@ protocol AoCGridRenderable {
 
 
 class AoCDictionaryGrid: AoCGrid2D {
-	let defaultValue: String
-	private var _data = Dictionary<AoCCoord2D, Any>()
-	private var _adjacencyRule: AoCAdjacencyRule = .rook
-	private var _extent: AoCExtent2D?
+	var defaultValue: String
+	fileprivate var _data = Dictionary<AoCCoord2D, Any>()
+	fileprivate var _adjacencyRule: AoCAdjacencyRule = .rook
+	fileprivate var _extent: AoCExtent2D?
 	var isTiledInfinitely: Bool = false
 	
 	required init(defaultValue: String = ".", rule: AoCAdjacencyRule = .rook) {
@@ -305,6 +305,32 @@ class AoCDictionaryGrid: AoCGrid2D {
 		}
 		
 		return flippedGrid
+	}
+}
+
+// Subclass that lets you swap the data in/out
+// Useful for recursive work
+class AoCSwappableDictionaryGrid: AoCDictionaryGrid {
+	var data: Dictionary<AoCCoord2D, Any> {
+		get { return _data }
+		set { _data = newValue }
+	}
+	
+	init(from src: AoCGrid2D) {
+		super.init(defaultValue: src.defaultValue, rule: src.rule)
+		for coord in src.coords {
+			self.setValue(src.value(at: coord), at: coord)
+		}
+	}
+	
+	init (withData data: Dictionary<AoCCoord2D, Any>, defaultValue: String = ".", rule: AoCAdjacencyRule = .rook) {
+		super.init(defaultValue: defaultValue, rule: rule)
+		self.data = data
+		self._extent = AoCExtent2D.build(from: self.coords)
+	}
+	
+	required init(defaultValue: String = ".", rule: AoCAdjacencyRule = .rook) {
+		super.init(defaultValue: defaultValue, rule: rule)
 	}
 }
 
