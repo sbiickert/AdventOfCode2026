@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3701114730D33BC500632500 /* Day11.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3701114630D33BC500632500 /* Day11.swift */; };
 		370BCE8730B0FA1F002C0CD1 /* AoCSolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE7E30B0FA1F002C0CD1 /* AoCSolution.swift */; };
 		370BCE8830B0FA1F002C0CD1 /* AoCGrid2D.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE7C30B0FA1F002C0CD1 /* AoCGrid2D.swift */; };
 		370BCE8930B0FA1F002C0CD1 /* AoCInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370BCE7D30B0FA1F002C0CD1 /* AoCInput.swift */; };
@@ -30,6 +31,7 @@
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* AoC2020 */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = AoC2020; sourceTree = BUILT_PRODUCTS_DIR; };
+		3701114630D33BC500632500 /* Day11.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Day11.swift; sourceTree = "<group>"; };
 		370BCE7C30B0FA1F002C0CD1 /* AoCGrid2D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AoCGrid2D.swift; sourceTree = "<group>"; };
 		370BCE7D30B0FA1F002C0CD1 /* AoCInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AoCInput.swift; sourceTree = "<group>"; };
 		370BCE7E30B0FA1F002C0CD1 /* AoCSolution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AoCSolution.swift; sourceTree = "<group>"; };
@@ -118,6 +120,7 @@
 				37BAD47230C83CD50064520A /* Day08.swift */,
 				377757E530C9880A00AECF01 /* Day09.swift */,
 				3739BDDE30CC4B5C0049B4CC /* Day10.swift */,
+				3701114630D33BC500632500 /* Day11.swift */,
 			);
 			path = Solutions;
 			sourceTree = "<group>";
@@ -234,6 +237,7 @@
 				37182F2E30C6E74500F2132E /* Day07.swift in Sources */,
 				375B528E30C45230009F66DC /* Day05.swift in Sources */,
 				375B529030C5A7C6009F66DC /* Day06.swift in Sources */,
+				3701114730D33BC500632500 /* Day11.swift in Sources */,
 				37BAD47330C83CD50064520A /* Day08.swift in Sources */,
 				375B528C30C33084009F66DC /* Day04.swift in Sources */,
 				370BCE8B30B0FA1F002C0CD1 /* main.swift in Sources */,
