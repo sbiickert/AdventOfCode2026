@@ -20,6 +20,7 @@ protocol AoCGrid2D: AnyObject {
 	
 	func load(data: [String])
 	func stringValue(at coord: AoCCoord2D) -> String
+	func marker(at coord: AoCCoord2D) -> String
 	func value(at coord: AoCCoord2D) -> Any
 	func setValue(_ v: Any, at coord: AoCCoord2D)
 	func fill(with value:String, at point:AoCCoord2D, filled: inout [AoCCoord2D]) -> Bool
@@ -84,6 +85,10 @@ class AoCDictionaryGrid: AoCGrid2D {
 	func stringValue(at coord: AoCCoord2D) -> String {
 		let val = value(at: coord)
 		return AoCDictionaryGrid.transformToString(value: val)
+	}
+	
+	func marker(at coord: AoCCoord2D) -> String {
+		return String(stringValue(at: coord).last ?? "?")
 	}
 	
 	private static func transformToString(value: Any) -> String {
@@ -236,7 +241,7 @@ class AoCDictionaryGrid: AoCGrid2D {
 						values.append(markers[coord]!)
 					}
 					else {
-						values.append(stringValue(at: coord))
+						values.append(marker(at: coord))
 					}
 				}
 				str.append(values.joined(separator: " "))
@@ -406,10 +411,18 @@ class AoCArrayGrid: AoCGrid2D {
 		return AoCArrayGrid.transformToString(value: value(x: x, y: y))
 	}
 	
+	func marker(x: Int, y: Int) -> String {
+		return String(stringValue(x: x, y: y).last ?? "?")
+	}
+
 	func stringValue(at coord: AoCCoord2D) -> String {
 		return stringValue(x: coord.x, y: coord.y)
 	}
 	
+	func marker(at coord: AoCCoord2D) -> String {
+		return String(stringValue(at: coord).last ?? "?")
+	}
+
 	private static func transformToString(value: Any) -> String {
 		if let str = value as? String {
 			return str
@@ -537,7 +550,7 @@ class AoCArrayGrid: AoCGrid2D {
 						values.append(markers[coord]!)
 					}
 					else {
-						values.append(stringValue(at: coord))
+						values.append(marker(at: coord))
 					}
 				}
 				str.append(values.joined(separator: " "))
