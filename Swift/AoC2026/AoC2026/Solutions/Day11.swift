@@ -38,28 +38,44 @@ class Day11: AoCSolution {
 		}
 		return acc
 	}
-	
+
 	func solvePartTwo(_ instructions: [Instruction]) -> Int {
-		var ids = Set([2026])
-		for instruction in instructions.reversed() {
-			var outputs = Set<Int>()
-			for id in ids {
-				let results = instruction.validInputsFor(output: id)
-				outputs = outputs.union(results)
+		let bound = 1 << 60   // stands in for ±infinity; stays well inside Int64
+		var segs: [(lo: Int, hi: Int, n: Int)] = [(-bound, bound, 1)]
+
+		for ins in instructions {
+			var moved = [(lo: Int, hi: Int, n: Int)]()
+			for s in segs {
+				// Split [lo, hi] into the condition-true part and the condition-false part
+				var t = (s.lo, s.hi), f: (Int, Int)? = nil
+				if let k = ins.ifNum {
+					if ins.ifOp == ">" { t = (max(s.lo, k + 1), s.hi); f = (s.lo, min(s.hi, k)) }
+					else               { t = (s.lo, min(s.hi, k - 1)); f = (max(s.lo, k), s.hi) }
+				}
+				if let f, f.0 <= f.1 { moved.append((f.0, f.1, s.n)) }
+				if t.0 <= t.1 {
+					if let n1 = ins.n1 {   // n1 - acc: reflect
+						moved.append((n1 - t.1, n1 - t.0, s.n))
+					} else {               // acc ± n2: shift
+						let d = ins.addSub == "+" ? ins.n2! : -ins.n2!
+						moved.append((t.0 + d, t.1 + d, s.n))
+					}
+				}
 			}
-			ids = outputs
-			print(ids.count)
+			// Sweep: add counts where pieces overlap, then merge equal neighbours
+			var events = [Int: Int]()
+			for m in moved { events[m.lo, default: 0] += m.n; events[m.hi + 1, default: 0] -= m.n }
+			let pts = events.keys.sorted()
+			segs = []
+			var run = 0
+			for (p, q) in zip(pts, pts.dropFirst()) {
+				run += events[p]!
+				guard run != 0 else { continue }
+				if let last = segs.last, last.n == run, last.hi == p - 1 { segs[segs.count - 1].hi = q - 1 }
+				else { segs.append((p, q - 1, run)) }
+			}
 		}
-		return ids.count
-	}
-	
-	func testIfP2InputsResultIn2026(_ instructions: [Instruction]) {
-		let str = "412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507"
-		let ids = str.split(separator: ", ").compactMap({ Int($0) })
-		for id in ids {
-			let acc = resultForInput(id, instructions: instructions)
-			assert(acc == 2026)
-		}
+		return segs.first { $0.lo <= 2026 && 2026 <= $0.hi }?.n ?? 0
 	}
 }
 
@@ -99,25 +115,5 @@ struct Instruction {
 		}
 		
 		return newAcc
-	}
-	
-	func validInputsFor(output id: Int) -> [Int] {
-		var potentialInputs = [Int]()
-		
-		if ifNum != nil { potentialInputs.append(id)}
-		
-		if n1 == nil { // Solving for n1
-			potentialInputs.append(addSub == "+" ? id - n2! : id + n2!)
-		}
-		else {         // Solving for n2
-			potentialInputs.append(addSub == "+" ? id - n1! : -1 * (id - n1!))
-		}
-		
-		// If the modified input does not pass the test, then pass id as well
-		let validInputs = potentialInputs.filter( { input in
-			return value(acc: input) == id
-		})
-
-		return validInputs
 	}
 }
