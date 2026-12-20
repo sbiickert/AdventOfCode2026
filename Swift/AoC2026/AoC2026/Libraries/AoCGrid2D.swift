@@ -629,4 +629,205 @@ class AoCArrayGrid: AoCGrid2D {
 		return flippedGrid
 	}
 }
+
+class AoCSimpleGrid: AoCGrid2D {
+	let defaultValue: String
+	var rule: AoCAdjacencyRule
+	var _data = Dictionary<AoCCoord2D, String>()
+
+	var isTiledInfinitely: Bool = false
 	
+	var _extent: AoCExtent2D? = nil
+	var extent: AoCExtent2D? { return _extent }
+	
+	var coords: [AoCCoord2D] {
+		return Array(_data.keys)
+	}
+	
+	var histogram: Dictionary<String, Int> {
+		var result = Dictionary<String, Int>()
+		if let ext = extent {
+			for row in ext.min.y...ext.max.y {
+				for col in ext.min.x...ext.max.x {
+					let v = stringValue(at: AoCCoord2D(x: col, y: row))
+					if result.keys.contains(v) == false { result[v] = 0 }
+					result[v]! += 1
+				}
+			}
+		}
+		return result
+	}
+	
+	var neighbourOffsets: [AoCCoord2D] {
+		switch rule {
+		case .rook:
+			return AoCDir.rookCases.map { $0.offset }
+		case .bishop:
+			return AoCDir.bishopCases.map { $0.offset }
+		case .queen:
+			return AoCDir.queenCases.map { $0.offset }
+		}
+	}
+	
+	required init(defaultValue: String, rule: AoCAdjacencyRule) {
+		self.defaultValue = defaultValue
+		self.rule = rule
+	}
+	
+	func load(data: [String]) {
+		for row in 0..<data.count {
+			for col in 0..<data[row].count {
+				let s = String(data[row][col])
+				if s != defaultValue {
+					self.setValue(s, at: AoCCoord2D(x: col, y: row))
+				}
+			}
+		}
+		// Default-valued cells are not stored, but the extent still has to
+		// describe the whole input: otherwise a default-valued row or column at
+		// the edge of the input would fall outside the grid.
+		let width = data.map { $0.count }.max() ?? 0
+		if width > 0 {
+			expandExtent(toFit: AoCCoord2D(x: 0, y: 0))
+			expandExtent(toFit: AoCCoord2D(x: width - 1, y: data.count - 1))
+		}
+	}
+
+	private func expandExtent(toFit coord: AoCCoord2D) {
+		if let ext = _extent {
+			_extent = ext.expanded(toFit: coord)
+		}
+		else {
+			_extent = AoCExtent2D(min: coord, max: coord)
+		}
+	}
+
+	func stringValue(at coord: AoCCoord2D) -> String {
+		return _data[coord, default: defaultValue]
+	}
+	
+	func marker(at coord: AoCCoord2D) -> String {
+		return String(_data[coord, default: defaultValue][0])
+	}
+	
+	func value(at coord: AoCCoord2D) -> Any {
+		return _data[coord, default: defaultValue]
+	}
+	
+	func setValue(_ v: Any, at coord: AoCCoord2D) {
+		guard let s = v as? String else { return }
+		_data[coord] = s
+		expandExtent(toFit: coord)
+	}
+	
+	func fill(with value: String, at point: AoCCoord2D, filled: inout [AoCCoord2D]) -> Bool {
+		assert(true == false, "Not implemented yet")
+		return false
+	}
+	
+	func clear(at coord: AoCCoord2D) {
+		_data.removeValue(forKey: coord)
+	}
+	
+	func getCoords(withValue v: String) -> [AoCCoord2D] {
+		return coords.filter({ _data[$0] == v })
+	}
+	
+	func neighbourCoords(at coord: AoCCoord2D) -> [AoCCoord2D] {
+		return coord.getAdjacentCoords(rule: self.rule)
+	}
+	
+	func neighbourCoords(at coord: AoCCoord2D, withValue s: String) -> [AoCCoord2D] {
+		neighbourCoords(at: coord).filter({_data[$0, default: defaultValue] == s })
+	}
+	
+	func toString() -> String {
+		return toString(markers: nil, drawExtent: nil)
+	}
+
+	func toString(markers: Dictionary<AoCCoord2D, String>?, drawExtent: AoCExtent2D?) -> String {
+		var str = ""
+		if var ext = extent {
+			
+			if isTiledInfinitely && drawExtent != nil { ext = drawExtent! }
+			
+			for row in ext.min.y...ext.max.y {
+				var values = [String]()
+				for col in ext.min.x...ext.max.x {
+					let coord = AoCCoord2D(x: col, y: row)
+					if let markers = markers,
+					   markers.keys.contains(coord) {
+						values.append(markers[coord]!)
+					}
+					else {
+						values.append(marker(at: coord))
+					}
+				}
+				str.append(values.joined(separator: " "))
+				str.append("\n")
+			}
+		}
+		return str
+	}
+	
+	func draw() {
+		self.draw(markers: nil, drawExtent: nil)
+	}
+	
+	func draw(markers: Dictionary<AoCCoord2D, String>? = nil, drawExtent: AoCExtent2D? = nil) {
+		print(self.toString(markers: markers, drawExtent: drawExtent))
+	}
+	
+	func rotated(direction: AoCTurn) -> AoCGrid2D {
+		assert(direction == .left || direction == .right)
+		
+		if direction == .right {
+			// Transpose then reverse rows
+			let transposedGrid = AoCSimpleGrid(defaultValue: self.defaultValue, rule: self.rule)
+			for coord in coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			let flippedGrid = transposedGrid.flipped(direction: .east)
+			return flippedGrid
+		}
+		else {
+			// Reverse rows then transpose
+			let flippedGrid = flipped(direction: .east)
+			let transposedGrid = AoCSimpleGrid(defaultValue: self.defaultValue, rule: self.rule)
+			for coord in flippedGrid.coords {
+				transposedGrid.setValue(value(at: coord), at: AoCCoord2D(x: coord.y, y: coord.x))
+			}
+			return transposedGrid
+		}
+	}
+	
+	func flipped(direction: AoCDir) -> AoCGrid2D {
+		assert(direction == .north || direction == .south
+			|| direction == .east || direction == .west)
+		assert(extent != nil)
+		
+		let flippedGrid = AoCSimpleGrid(defaultValue: self.defaultValue, rule: self.rule)
+		let ext = extent!
+		
+		if [.east, .west].contains(direction) {
+			for row in ext.min.y...ext.max.y {
+				for col in ext.min.x...ext.max.x {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: ext.max.x - col, y: row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		else { // North/South
+			for col in ext.min.x...ext.max.x {
+				for row in ext.min.y...ext.max.y {
+					let src = AoCCoord2D(x: col, y: row)
+					let dst = AoCCoord2D(x: col, y: ext.max.y - row)
+					flippedGrid.setValue(self.value(at: src), at: dst)
+				}
+			}
+		}
+		
+		return flippedGrid
+	}
+}
