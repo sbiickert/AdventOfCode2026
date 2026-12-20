@@ -2,7 +2,7 @@ import Foundation
 
 let s = Day12()
 let i = AoCInput.inputsFor(solution: s)
-var r = s.solve(i[1]) // 0 is challenge, 1 is first test group, etc.
+var r = s.solve(i[0]) // 0 is challenge, 1 is first test group, etc.
 print("\(r.description)")
 
 // Year End
