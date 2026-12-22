@@ -58,15 +58,13 @@ sub press-buttons-p2(@buttons, Str $current, SetHash $values is rw) {
 sub apply-button(%button, Str $to-value --> Str) {
     my $result = "err";
     given %button{'type'} {
-        when 'append' {
-            $result =  $to-value eq "0" ?? %button{'v1'} !! $to-value ~ %button{'v1'};
-        }
-        when 'mult' { $result =  ($to-value.Int * %button{'v1'}).Str }
-        when 'div' { $result =  ($to-value.Int / %button{'v1'}).floor.Str }
-        when 'replace' { $result =  $to-value.subst( %button{'v1'}, %button{'v2'}, :g ) }
-        when 'oct' { $result =  $to-value.Int.base(8) }
-        when 'bksp' { $result =  $to-value.chars <= 1 ?? "0" !! $to-value.chop }
-        default { $result =  'err' }
+        when 'append'   { $result =  $to-value eq "0" ?? %button{'v1'} !! $to-value ~ %button{'v1'}; }
+        when 'mult'     { $result =  ($to-value.Int * %button{'v1'}).Str }
+        when 'div'      { $result =  ($to-value.Int / %button{'v1'}).floor.Str }
+        when 'replace'  { $result =  $to-value.subst( %button{'v1'}, %button{'v2'}, :g ) }
+        when 'oct'      { $result =  $to-value.Int.base(8) }
+        when 'bksp'     { $result =  $to-value.chars <= 1 ?? "0" !! $to-value.chop }
+        default         { $result =  'err' }
     }
     return $result.chars > 4 ?? $to-value !! $result;
 }
