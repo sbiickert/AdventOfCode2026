@@ -1,6 +1,6 @@
 #!/usr/bin/env raku
 
-use lib $*PROGRAM.sibling('lib');
+use lib 'lib';
 use AOC::Util;
 use AOC::Geometry;
 use AOC::Grid;
