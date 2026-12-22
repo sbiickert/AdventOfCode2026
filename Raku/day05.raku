@@ -17,12 +17,12 @@ sub MAIN(Str $type = 'test', $index = 0) {
     say "Part One: the sum of the reachable numbers in 3 presses is $p1";
 
     my $p2 = solve-part-two(@buttons);
-    say "Part Two: $p2";
+    say "Part Two: the sum of all reachable numbers is $p2";
 }
 
 sub solve-part-one(@buttons --> Int) {
-    my %results = press-buttons-p1(@buttons, "0", 1);
-	return %results.keys.sum;
+    my $results = press-buttons-p1(@buttons, "0", 1);
+	return $results.keys.sum;
 }
 
 sub press-buttons-p1(@buttons, Str $current, Int $depth) {
@@ -40,8 +40,19 @@ sub press-buttons-p1(@buttons, Str $current, Int $depth) {
 }
 
 sub solve-part-two(@buttons --> Int) {
-	
-    return 2;
+	my $results = SetHash.new;
+    press-buttons-p2(@buttons, "0", $results);
+	return $results.keys.sum;
+}
+
+sub press-buttons-p2(@buttons, Str $current, SetHash $values is rw) {
+    return if $values ∋ $current;
+    $values.set($current);
+
+    for @buttons -> %b {
+        my $result = apply-button(%b, $current);
+        press-buttons-p2(@buttons, $result, $values);
+    }
 }
 
 sub apply-button(%button, Str $to-value --> Str) {
