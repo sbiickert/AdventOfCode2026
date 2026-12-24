@@ -18,8 +18,13 @@ sub MAIN(Str $type = 'test', $index = 0) {
     my $p1 = solve-part-one($grid);
     say "Part One: the id of the center light is $p1";
 
-    my $p2 = solve-part-two($grid);
-    say "Part Two: the coordinates of light 2026 is $p2";
+    my $p2-goal = $type eq 'test' ?? 7 !! 2026;
+    my %p2-align-coords = $type eq 'test'
+        ?? {1 => Coord.from-ints(11, 20), 2 => Coord.from-ints(10, 22), 3 => Coord.from-ints(12, 20)}
+        !! {1 => Coord.from-ints(47, 30), 2 => Coord.from-ints(29, 59), 3 => Coord.from-ints(56, 35)};
+
+    my $p2 = solve-part-two($grid, $p2-goal, %p2-align-coords);
+    say "Part Two: the coordinates of light $p2-goal are $p2";
 }
 
 sub solve-part-one(Grid $grid --> Int) {
@@ -27,11 +32,32 @@ sub solve-part-one(Grid $grid --> Int) {
 	return $grid.get($c).id;
 }
 
-sub solve-part-two(Grid $grid --> Coord) {
-	$grid.print;
-    $grid.flipped('N').print;
-    $grid.rotated('CCW').print;
-    return Coord.origin;
+sub solve-part-two(Grid $grid, Int $goal, %align-coords --> Coord) {
+	my @ids = %align-coords.keys.sort;
+    my @align-deltas = deltas(@ids.map(-> $i {%align-coords{$i}}), %align-coords{@ids[0]});
+
+    my @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $grid)}), where-is-light(@ids[0], $grid));
+    my $modified-grid = $grid;
+
+    while @align-deltas !eqv @current-deltas {
+        for 1..3 {
+            $modified-grid = $modified-grid.rotated('CW');
+            @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $modified-grid)}),
+                                     where-is-light(@ids[0], $modified-grid));
+            last if @align-deltas eqv @current-deltas;
+        }
+        if @align-deltas !eqv @current-deltas {
+            $modified-grid = $modified-grid.flipped('N');
+            @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $modified-grid)}),
+                                     where-is-light(@ids[0], $modified-grid));
+        }
+    }
+
+    # Rotation / flipping is correct, now translate
+    my $goal-coord = where-is-light($goal, $modified-grid);
+    my $shift = %align-coords{@ids[0]} - where-is-light(@ids[0], $modified-grid);
+
+    return $goal-coord + $shift;
 }
 
 sub parse-lights(@input) {
@@ -110,6 +136,17 @@ sub build-grid(%lights --> Grid) {
 
 sub offsets(Coord $from-coord) {
     return ( $from-coord.offset('E'), $from-coord.offset('S'), $from-coord.offset('SE') );
+}
+
+sub deltas(@coords, Coord $from) {
+    return @coords.map($from - *);
+}
+
+sub where-is-light($id, Grid $g --> Coord) {
+    for $g.coords -> $c {
+        return $c if $g.get($c).id == $id;
+    }
+    die "Could not find light with id $id";
 }
 
 my class AirfieldLight does GridGlyph {
