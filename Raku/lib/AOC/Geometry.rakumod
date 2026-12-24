@@ -18,7 +18,7 @@ my %OFFSET-ALIASES = ('UP'	=> 'N', 'RIGHT' => 'E', 'DOWN' 	=> 'S', 'LEFT' 	=> 'W
 						'U' => 'N', 'R' => 'E', 'D' => 'S', 'L' => 'W',
 						'^' => 'N', '>' => 'E', 'v' => 'S', '<' => 'W');
 
-sub resolve-offset-alias(Str $dir --> Str) {
+sub resolve-offset-alias(Str $dir --> Str) is export {
 	if %OFFSET-DIRS{$dir}:exists {
 		return $dir;
 	}
@@ -30,7 +30,7 @@ my %ROTATION-DIRS = ('CW' => 1, 'CCW' => -1);
 my %ROTATION-ALIASES = ('R' => 'CW', 'RIGHT' => 'CW',
 						'L' => 'CCW', 'LEFT' => 'CCW');
 
-sub resolve-rotation-alias(Str $dir --> Str) {
+sub resolve-rotation-alias(Str $dir --> Str) is export {
 	if %ROTATION-DIRS{$dir}:exists {
 		return $dir;
 	}

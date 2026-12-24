@@ -167,6 +167,58 @@ class Grid is export {
 			}
 		}
 	}
+
+	method rotated(Str $rot-str --> Grid) {
+		my $rot = resolve-rotation-alias($rot-str);
+		die "Can rotate CW or CCW" if $rot ∉ ['CW', 'CCW'];
+		die "Grid has no extent" if $!extent.is-empty;
+
+		if $rot eq 'CW' {
+			# Transpose then reverse rows
+			my $transposed = Grid.new(default => $.default, rule => $.rule );
+			for self.coords -> $coord {
+				$transposed.set(Coord.from-ints($coord.y, $coord.x), self.get($coord));
+			}
+			return $transposed.flipped('E');
+		}
+		else {
+			# Reverse rows then transpose
+			my $flipped = self.flipped('E');
+			my $transposed = Grid.new(default => $.default, rule => $.rule );
+			for $flipped.coords -> $coord {
+				$transposed.set(Coord.from-ints($coord.y, $coord.x), $flipped.get($coord));
+			}
+			return $transposed;
+		}
+	}
+
+	method flipped(Str $dir-str --> Grid) {
+		my $dir = resolve-offset-alias($dir-str);
+		die "Can only flip N/S or E/W" if $dir ∉ ['N', 'S', 'E', 'W'];
+		die "Grid has no extent" if $!extent.is-empty;
+
+		my $flip = Grid.new(default => $.default, rule => $.rule );
+		
+		if $dir ∈ ['E', 'W'] {
+			for $!extent.min.y .. $!extent.max.y -> $row {
+				for $!extent.min.x .. $!extent.max.x -> $col {
+					my $src = Coord.from-ints($col, $row);
+					my $dst = Coord.from-ints($!extent.max.x - $col, $row);
+					$flip.set($dst, self.get($src));
+				}
+			}
+		}
+		else { # 'N', 'S'
+			for $!extent.min.x .. $!extent.max.x -> $col {
+				for $!extent.min.y .. $!extent.max.y -> $row {
+					my $src = Coord.from-ints($col, $row);
+					my $dst = Coord.from-ints($col, $!extent.max.y - $row);
+					$flip.set($dst, self.get($src));
+				}
+			}
+		}
+		return $flip;
+	}
 }
 
 class AGrid is export {

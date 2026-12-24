@@ -18,8 +18,8 @@ sub MAIN(Str $type = 'test', $index = 0) {
     my $p1 = solve-part-one($grid);
     say "Part One: the id of the center light is $p1";
 
-    my $p2 = solve-part-two(%lights);
-    say "Part Two: $p2";
+    my $p2 = solve-part-two($grid);
+    say "Part Two: the coordinates of light 2026 is $p2";
 }
 
 sub solve-part-one(Grid $grid --> Int) {
@@ -27,9 +27,11 @@ sub solve-part-one(Grid $grid --> Int) {
 	return $grid.get($c).id;
 }
 
-sub solve-part-two(%lights --> Int) {
-	
-    return 2;
+sub solve-part-two(Grid $grid --> Coord) {
+	$grid.print;
+    $grid.flipped('N').print;
+    $grid.rotated('CCW').print;
+    return Coord.origin;
 }
 
 sub parse-lights(@input) {
