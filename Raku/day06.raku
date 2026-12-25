@@ -33,52 +33,22 @@ sub solve-part-one(Grid $grid --> Int) {
 }
 
 sub solve-part-two(Grid $grid, Int $goal, %align-coords --> Coord) {
-	my @ids = %align-coords.keys.sort;
-    my @align-deltas = deltas(@ids.map(-> $i {%align-coords{$i}}), %align-coords{@ids[0]});
-
-    my @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $grid)}), where-is-light(@ids[0], $grid));
-    my $modified-grid = $grid;
-
-    while @align-deltas !eqv @current-deltas {
-        for 1..3 {
-            $modified-grid = $modified-grid.rotated('CW');
-            @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $modified-grid)}),
-                                     where-is-light(@ids[0], $modified-grid));
-            last if @align-deltas eqv @current-deltas;
-        }
-        if @align-deltas !eqv @current-deltas {
-            $modified-grid = $modified-grid.flipped('N');
-            @current-deltas = deltas(@ids.map(-> $i {where-is-light($i, $modified-grid)}),
-                                     where-is-light(@ids[0], $modified-grid));
-        }
+    for orientations($grid) -> $g {
+        # Correctly oriented when every known light needs the same translation
+        my @shifts = %align-coords.map({ .value - where-is-light(.key, $g) });
+        return where-is-light($goal, $g) + @shifts.head if @shifts.unique == 1;
     }
-
-    # Rotation / flipping is correct, now translate
-    my $goal-coord = where-is-light($goal, $modified-grid);
-    my $shift = %align-coords{@ids[0]} - where-is-light(@ids[0], $modified-grid);
-
-    return $goal-coord + $shift;
+    die "No orientation matches the known lights";
 }
 
 sub parse-lights(@input) {
-    my %lights = {};
+    my %lights;
     for @input -> $line {
-        my @id-conns = $line.split('-');
-        my $id = @id-conns[0].Int;
-        my @conns = @id-conns[1]
-            .split(',')
-            .map( *.Int );
-
-        if %lights{$id}:!exists {
-            %lights{$id} = AirfieldLight.new(id => $id);
-        }
+        my ($id, @conns) = $line.comb(/\d+/)>>.Int;
 
         for @conns -> $conn {
-            %lights{$id}.add-connection($conn);
-            if %lights{$conn}:!exists {
-                %lights{$conn} = AirfieldLight.new(id => $conn);
-            }
-            %lights{$conn}.add-connection($id);
+            (%lights{$id}   //= AirfieldLight.new(:$id)).add-connection($conn);
+            (%lights{$conn} //= AirfieldLight.new(id => $conn)).add-connection($id);
         }
     }
     return %lights;
@@ -88,78 +58,57 @@ sub build-grid(%lights --> Grid) {
     my $grid = Grid.new(rule => ROOK, default => '.');
     my SetHash $positioned-ids = SetHash.new;
 
-    my $corner = %lights.values.grep(*.elems == 2)[0];
+    my $corner = %lights.values.first(*.is-corner);
     my $p = Coord.origin;
     $grid.set($p, $corner);
     $positioned-ids.set($corner.id);
 
+    my sub is-empty($coord)   { $grid.get-glyph($coord) eq '.' }
+    my sub place($coord, $id) { $grid.set($coord, %lights{$id}); $positioned-ids.set($id) }
+    # The unplaced light connected to all of the lights at @coords, if any
+    my sub next-light(*@coords) {
+        (([∩] @coords.map({ $grid.get($_).connected-ids })) ∖ $positioned-ids).keys.head
+    }
+
     while %lights.elems > $positioned-ids.elems {
-        my ($pe, $ps, $pse) = offsets($p);
-        my $anchor = $grid.get($p);
+        my ($pe, $ps, $pse) = <E S SE>.map({ $p.offset($_) });
 
-        if $grid.get-glyph($pe) eq '.' {
-            my $east-light-id = ($anchor.connected-ids ∖ $positioned-ids).keys.first;
-            if defined($east-light-id) {
-                my $east-light = %lights{$east-light-id};
-                $grid.set($pe, $east-light);
-                $positioned-ids.set($east-light-id);
-            }
-            else {
-                # Go to next row
-                $p = Coord.new(x => 0, y => $p.y + 1);
-            }
+        if is-empty($pe) {
+            with next-light($p) { place($pe, $_) }
+            else                { $p = Coord.new(x => 0, y => $p.y + 1) }  # next row
         }
-        elsif $grid.get-glyph($ps) eq '.' {
-            my $south-light-id = ($anchor.connected-ids ∖ $positioned-ids).keys.first;
-            my $south-light = %lights{$south-light-id};
-            $grid.set($ps, $south-light);
-            $positioned-ids.set($south-light-id);
-        }
-        elsif $grid.get-glyph($pse) eq '.' {
-            my $east-light = $grid.get($pe);
-            my $south-light = $grid.get($ps);
-            my $se-light-id = ($east-light.connected-ids ∩ $south-light.connected-ids)
-                .keys
-                .grep($positioned-ids ∌ *)
-                .first;
-            my $se-light = %lights{$se-light-id};
-            $grid.set($pse, $se-light);
-            $positioned-ids.set($se-light-id);
-
-            # Move over
-            $p = $p.offset('E');
+        elsif is-empty($ps)     { place($ps, next-light($p)) }
+        else {
+            place($pse, next-light($pe, $ps));
+            $p = $pe
         }
     }
 
     return $grid;
 }
 
-sub offsets(Coord $from-coord) {
-    return ( $from-coord.offset('E'), $from-coord.offset('S'), $from-coord.offset('SE') );
-}
-
-sub deltas(@coords, Coord $from) {
-    return @coords.map($from - *);
-}
-
 sub where-is-light($id, Grid $g --> Coord) {
-    for $g.coords -> $c {
-        return $c if $g.get($c).id == $id;
+    $g.coords.first({ $g.get($_).id == $id }) // die "Could not find light with id $id";
+}
+
+# The 8 rotations/reflections of a grid, generated on demand
+sub orientations(Grid $grid) {
+    lazy gather for $grid, $grid.flipped('N') -> $g is copy {
+        for ^4 { take $g; $g = $g.rotated('CW') }
     }
-    die "Could not find light with id $id";
 }
 
 my class AirfieldLight does GridGlyph {
     has Int $.id is required;
-    has SetHash $.connected-ids = SetHash.new;
+    has SetHash $.connected-ids .= new;
 
     method add-connection(Int $id) {
-        $.connected-ids.set($id);
-        die "Too many connections passed to $.id: " ~ $.connected-ids.raku if $.connected-ids.elems > 4;
+        $!connected-ids.set($id);
+        die "Too many connections passed to $.id: " ~ $!connected-ids.raku if $!connected-ids.elems > 4;
     }
 
-    method elems() {
-        return $.connected-ids.elems;
+    method is-corner() {
+        return $!connected-ids.elems == 2;
     }
 
     method glyph(--> Str) { ($.id % 10).Str }
